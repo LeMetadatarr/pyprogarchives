@@ -9,7 +9,7 @@ description = "Typed Python client for Prog Archives (progarchives.com)"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 authors = [{ name = "JarbasAi", email = "jarbasai@mailfence.com" }]
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 dependencies = ["requests>=2.28", "beautifulsoup4>=4.11"]
 keywords = ["progarchives", "progressive-rock", "music", "scraper", "metadata"]
 classifiers = [
@@ -34,3 +34,6 @@ include = ["pyprogarchives*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "pyprogarchives.version.__version__"}
+
+[tool.pytest.ini_options]
+markers = ["live: needs the network (deselected in CI with -m 'not live')"]
