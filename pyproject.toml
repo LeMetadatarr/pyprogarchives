@@ -34,3 +34,6 @@ include = ["pyprogarchives*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "pyprogarchives.version.__version__"}
+
+[tool.pytest.ini_options]
+markers = ["live: needs the network (deselected in CI with -m 'not live')"]
