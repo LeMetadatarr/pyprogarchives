@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.2a1](https://github.com/LeMetadatarr/pyprogarchives/tree/0.0.2a1) (2026-12-22)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyprogarchives/compare/0.0.1a5...0.0.2a1)
+
+**Merged pull requests:**
+
+- fix\(ci\): keep PyPI publishing off and use the shared workflows [\#10](https://github.com/LeMetadatarr/pyprogarchives/pull/10) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.1a5](https://github.com/LeMetadatarr/pyprogarchives/tree/0.0.1a5) (2026-08-03)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyprogarchives/compare/0.0.1a4...0.0.1a5)
