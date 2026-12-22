@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a1](https://github.com/LeMetadatarr/pyprogarchives/tree/0.0.3a1) (2026-12-22)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyprogarchives/compare/0.0.2a1...0.0.3a1)
+
+**Merged pull requests:**
+
+- fix: raise on a reply that is not the asked page [\#13](https://github.com/LeMetadatarr/pyprogarchives/pull/13) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.2a1](https://github.com/LeMetadatarr/pyprogarchives/tree/0.0.2a1) (2026-12-22)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyprogarchives/compare/0.0.1a5...0.0.2a1)
