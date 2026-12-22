@@ -54,7 +54,7 @@ def test_parse_artist_albums():
 
 
 def test_empty_listing():
-    assert parse_listing("<html><body>nothing</body></html>") == []
+    assert parse_listing('<div class="grid-container"></div>') == []
 
 
 def test_parse_listing_digit_letter():

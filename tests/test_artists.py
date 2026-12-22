@@ -39,12 +39,12 @@ class FakeTransport(Transport):
         if path == "/bands-alpha.asp":
             letter = params["letter"]
             if letter not in self.by_letter:
-                return "<html><body>no bands</body></html>"
+                return '<div class="grid-container"></div>'
             return _read(self.by_letter[letter])
         if path == "/artist.asp":
             aid = params["id"]
             if aid not in self.by_id:
-                return "<html><body>not found</body></html>"
+                return "<title>Page not found</title>"
             return _read(self.by_id[aid])
         raise AssertionError(f"unexpected path {path!r}")
 
@@ -138,3 +138,62 @@ def test_progarchives_client_uses_configured_transport():
     assert len(client.get_artists_by_letter("a")) == 3
     assert client.fetch_artist(1).name == "GENESIS"
     assert client.search_artists("10cc")[0].name == "10CC"
+
+
+class Page(Transport):
+    def __init__(self, html):
+        super().__init__()
+        self.html = html
+
+    def get_html(self, path, **params):
+        return self.html
+
+
+CALLS = {
+    "artist": lambda t: pa.fetch_artist(9, transport=t),
+    "letter": lambda t: pa.get_artists_by_letter("a", transport=t),
+}
+
+
+@pytest.mark.parametrize("call", CALLS)
+@pytest.mark.parametrize("html", [
+    "", "<html><h1>Error</h1></html>", "<title>Access denied</title><h1>Sorry</h1>",
+], ids=["empty", "error", "denied"])
+def test_a_reply_that_is_not_the_page_raises(call, html):
+    with pytest.raises(pa.UnexpectedPageError):
+        CALLS[call](Page(html))
+
+
+@pytest.mark.parametrize("call", CALLS)
+def test_a_not_found_page_raises_its_own_error(call):
+    with pytest.raises(pa.ArtistNotFound):
+        CALLS[call](Page("<title>Page not found</title><h1>Page not found</h1>"))
+
+
+@pytest.mark.parametrize("call,html", [
+    ("letter", '<div class="grid-container"><p><a href="artist.asp?id=1">x</a></p></div>'),
+    ("artist", '<h1>X</h1><table class="artist-discography-table">'
+               '<td class="artist-discography-td">new</td></table>'),
+], ids=["listing-rows", "discography"])
+def test_a_new_layout_raises(call, html):
+    with pytest.raises(pa.UnexpectedPageError):
+        CALLS[call](Page(html))
+
+
+def test_a_band_without_albums_is_read():
+    html = '<h1>X</h1><h2>Art Rock \u2022 Peru</h2><div id="artist-biography">b</div>'
+    assert CALLS["artist"](Page(html)).albums == []
+
+
+def test_a_failed_write_keeps_the_old_file(tmp_path):
+    from pyprogarchives.dataset import write_jsonl
+
+    def rows():
+        yield {"a": 1}
+        raise pa.UnexpectedPageError("block")
+
+    out = tmp_path / "a.jsonl"
+    out.write_text("old\n")
+    with pytest.raises(pa.UnexpectedPageError):
+        write_jsonl(str(out), rows())
+    assert out.read_text() == "old\n"
