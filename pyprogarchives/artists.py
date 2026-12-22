@@ -9,15 +9,16 @@ from __future__ import annotations
 from typing import Dict, Iterator, List, Optional
 
 from pyprogarchives._transport import Transport, default_transport
-from pyprogarchives.parse import parse_artist, parse_listing
+from pyprogarchives.parse import (
+    ArtistNotFound,
+    UnexpectedPageError,
+    parse_artist,
+    parse_listing,
+)
 from pyprogarchives.types import Artist, ArtistDetail
 
 # A–Z plus "0" (bands whose name starts with a digit/symbol).
 LETTERS = "abcdefghijklmnopqrstuvwxyz0"
-
-
-class ArtistNotFound(Exception):
-    """Raised by :func:`fetch_artist` when a page has no band on it."""
 
 
 def _t(transport: Optional[Transport]) -> Transport:
@@ -68,7 +69,8 @@ def fetch_artist(artist_id: int, *, transport: Optional[Transport] = None) -> Ar
         artist_id: progarchives band id (the ``id`` in ``artist.asp?id=``).
 
     Raises:
-        ArtistNotFound: when the page carries no band name.
+        ArtistNotFound: when the site answers that the page is not there.
+        UnexpectedPageError: when the reply is not a band page.
 
     Example::
 
@@ -77,10 +79,7 @@ def fetch_artist(artist_id: int, *, transport: Optional[Transport] = None) -> Ar
         print(genesis.name, genesis.genre, genesis.country)
         print(len(genesis.albums), "albums")
     """
-    detail = parse_artist(_t(transport).get_html("/artist.asp", id=artist_id), int(artist_id))
-    if not detail.name:
-        raise ArtistNotFound(f"no band found for id={artist_id}")
-    return detail
+    return parse_artist(_t(transport).get_html("/artist.asp", id=artist_id), int(artist_id))
 
 
 def search_artists(query: str, limit: Optional[int] = None, *,

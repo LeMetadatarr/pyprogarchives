@@ -40,6 +40,7 @@ from pyprogarchives.artists import (
     iter_artists,
     search_artists,
 )
+from pyprogarchives.parse import UnexpectedPageError
 from pyprogarchives._transport import Transport
 from pyprogarchives.version import __version__
 
@@ -50,6 +51,7 @@ __all__ = [
     "ArtistNotFound",
     "ProgArchives",
     "Transport",
+    "UnexpectedPageError",
     "fetch_artist",
     "get_all_artists",
     "get_artists_by_letter",
