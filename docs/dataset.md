@@ -1,90 +1,44 @@
-# Building a Hugging Face dataset
+# Dataset
+<!-- agent-hint
+covers: row functions and JSON Lines
+source: pyprogarchives/dataset.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: api.md
+-->
 
-progarchives data is a small graph (band → albums). For HF you want flat
-tables. `pyprogarchives.dataset` emits two streams sharing `artist_id`.
+`pyprogarchives.dataset` makes flat rows. Both tables have `artist_id`.
 
-## What columns and rows?
+| Function | Row for | Columns |
+| :--- | :--- | :--- |
+| `artist_rows(artists)` | each band of the list | `artist_id`, `name`, `display_name`, `genre`, `country`, `url` |
+| `artist_detail_row(detail)` | one band page | `artist_id`, `name`, `genre`, `country`, `bio`, `url`, `n_albums` |
+| `album_rows(detail)` | each album of a band | `album_id`, `artist_id`, `artist_name`, `title`, `year`, `avg_rating`, `num_ratings`, `cover`, `url` |
 
-### Table 1 — `bands` (headline table)
-
-**One row per band.** Cheap version (`artist_rows`, from the index — no
-per-band fetch):
-
-| Column | Type | Example |
-|---|---|---|
-| `artist_id` | int64 | `1` |
-| `name` | string | `"GENESIS"` |
-| `display_name` | string | `"GENESIS"` (article-flipped) |
-| `genre` | string | `"Symphonic Prog"` |
-| `country` | string | `"United Kingdom"` |
-| `url` | string | canonical page |
-
-Rich version (`artist_detail_row`, one fetch per band) adds **`bio`** (the
-substantial free-text biography — the headline NLP feature) and `n_albums`.
-
-**Rows:** ~thousands of bands (the whole A–Z index; letter A alone is ~1,100).
-
-### Table 2 — `albums`
-
-**One row per album**, via `album_rows(detail)`:
-
-| Column | Type | Notes |
-|---|---|---|
-| `album_id` | int64 | canonical id |
-| `artist_id` | int64 | **join key** |
-| `artist_name` | string | denormalised |
-| `title` | string | |
-| `year` | int64 | release year |
-| `avg_rating` | float64 | PA average, 0–5 — a ready-made quality label |
-| `num_ratings` | int64 | sample size / popularity weight |
-| `cover` | string | image URL |
-| `url` | string | |
-
-## Why this shape
-
-- **`artist_id` everywhere** joins the two tables and gives every row a stable
-  canonical key (not a row index).
-- **`avg_rating` + `num_ratings`** are an out-of-the-box regression/ranking
-  target with a confidence weight — ideal for "predict album rating from text"
-  or popularity studies.
-- **`genre` / `country`** are clean categorical labels (prog sub-genres are a
-  rich taxonomy).
-- **`bio`** is the long free-text field for classification / retrieval /
-  summarisation.
-
-## Recipe
-
-```python
-import itertools, pyprogarchives as pa
+```py
+import itertools
+import pyprogarchives as pa
 from pyprogarchives import dataset
 
-# Headline table for one initial (cheap)
-rows = list(dataset.artist_rows(pa.get_artists_by_letter("a")))
-
-# Whole index to JSONL (cheap rows)
 dataset.write_jsonl("bands.jsonl", dataset.build_dataset())
-# Rich variant (slow: one request per band — throttle yourself)
-# dataset.write_jsonl("bands_rich.jsonl", dataset.build_dataset(with_detail=True))
 
-# Albums table for a set of bands
 albums = []
-for b in itertools.islice(pa.iter_artists(), 100):
-    albums.extend(dataset.album_rows(pa.fetch_artist(b.artist_id)))
+for band in itertools.islice(pa.iter_artists(), 100):
+    albums.extend(dataset.album_rows(pa.fetch_artist(band.artist_id)))
 dataset.write_jsonl("albums.jsonl", albums)
 ```
 
-## Load into 🤗 `datasets`
+`build_dataset(letters=None, *, with_detail=False)` gives band rows. With `with_detail=True`, it reads each band page, one request for each band, without a pause.
 
-```python
-from datasets import Dataset, DatasetDict
-ds = DatasetDict({
-    "bands":  Dataset.from_json("bands.jsonl"),
-    "albums": Dataset.from_json("albums.jsonl"),
-})
-ds.push_to_hub("your-org/prog-archives")
+`write_jsonl(path, rows)` replaces the file and returns the number of rows. When the run fails, the old file stays.
+
+With the package `datasets`:
+
+```py
+from datasets import Dataset
+
+Dataset.from_json("bands.jsonl")
 ```
 
-> Be polite when scraping the full index for the rich/album tables — throttle
-> requests. See [advanced.md](advanced.md).
-
-See `examples/09_build_dataset.py` for a runnable version.
+---
+[← Prev](canonical_ids.md) · [Home](index.md)

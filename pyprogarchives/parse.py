@@ -28,6 +28,23 @@ _STARBOX_RE = re.compile(
 )
 
 
+class ArtistNotFound(Exception):
+    """Raised when the site answers that a page is not there."""
+
+
+class UnexpectedPageError(RuntimeError):
+    """The reply is not the asked page: an error page, a block page, or a page
+    with a new layout."""
+
+
+def _reject(soup: BeautifulSoup, what: str) -> None:
+    """Raise for a reply that lacks the marks of the asked page."""
+    heads = [tag.get_text(" ", strip=True) for tag in (soup.title, soup.find("h1")) if tag]
+    if any("not found" in head.lower() for head in heads):
+        raise ArtistNotFound(f"no {what}: the site answered {heads[0]!r}")
+    raise UnexpectedPageError(f"not the {what}, headings: {heads}")
+
+
 def _int(text: Optional[str]) -> Optional[int]:
     if not text:
         return None
@@ -40,7 +57,7 @@ def parse_listing(html: str) -> List[Artist]:
     soup = BeautifulSoup(html, "html.parser")
     container = soup.find("div", class_="grid-container")
     if not container:
-        return []
+        _reject(soup, "band listing")
     cells = container.find_all("div", class_="grid-item", recursive=False)
     artists: List[Artist] = []
     # cells come in repeating triples: (artist link, genre, country)
@@ -57,6 +74,8 @@ def parse_listing(html: str) -> List[Artist]:
             genre=cells[i + 1].get_text(strip=True) or None,
             country=cells[i + 2].get_text(strip=True) or None,
         ))
+    if not artists and container.find("a"):
+        raise UnexpectedPageError("no band read from a listing page that has links")
     return artists
 
 
@@ -90,6 +109,9 @@ def parse_artist(html: str, artist_id: int) -> ArtistDetail:
     soup = BeautifulSoup(html, "html.parser")
     h1 = soup.find("h1")
     name = h1.get_text(strip=True) if h1 else ""
+    if not name or not (soup.find(id="artist-biography")
+                        or soup.find("table", class_="artist-discography-table")):
+        _reject(soup, f"band page for id={artist_id}")
 
     genre = country = None
     h2 = soup.find("h2")
@@ -109,10 +131,13 @@ def parse_artist(html: str, artist_id: int) -> ArtistDetail:
         bio = re.sub(r"\s*read more\s*$", "", bio, flags=re.I).strip() or None
 
     albums: List[Album] = []
-    for td in soup.find_all("td", class_="artist-discography-td"):
+    cells = soup.find_all("td", class_="artist-discography-td")
+    for td in cells:
         album = _parse_album_cell(td, artist_id, name)
         if album:
             albums.append(album)
+    if cells and not albums:
+        raise UnexpectedPageError(f"no album read from the discography of id={artist_id}")
 
     return ArtistDetail(
         artist_id=artist_id, name=name, genre=genre, country=country,

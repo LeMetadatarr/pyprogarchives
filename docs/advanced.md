@@ -1,72 +1,53 @@
-# Advanced usage
+# Transport
+<!-- agent-hint
+covers: modes, arguments, variables, parsers
+source: pyprogarchives/_transport.py, pyprogarchives/parse.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: api.md
+-->
 
-## Cloudflare and transport
+| Mode | How a page is read |
+| :--- | :--- |
+| `curl_cffi` (default) | with the TLS fingerprint of Chrome when `curl_cffi` is installed, else with `requests` |
+| `requests` | with `requests` |
+| `wayback` | the latest copy of the Internet Archive, without a request to the site |
+| `flaresolverr` | through a [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) server, which runs a browser |
 
-progarchives.com is fronted by Cloudflare's bot management. The shared session
-(created lazily in `pyprogarchives._transport.default_session`) therefore
-defaults to **`curl_cffi` with Chrome TLS impersonation** when the `stealth`
-extra is installed — that alone clears the check from most networks.
+```py
+import pyprogarchives as pa
 
-```bash
-pip install pyprogarchives[stealth]
+pa.ProgArchives(wayback=True)
+pa.ProgArchives(flaresolverr_url="http://localhost:8191", wayback_fallback=True)
+transport = pa.Transport(mode="flaresolverr", flaresolverr_timeout_ms=90000)
+pa.get_artists_by_letter("a", transport=transport)
 ```
 
-Force plain `requests` (no impersonation) with:
+| Variable | Meaning |
+| :--- | :--- |
+| `PYPROGARCHIVES_TRANSPORT` | Mode |
+| `PYPROGARCHIVES_FLARESOLVERR_URL` | Server address. Without a mode, it selects `flaresolverr` |
+| `PYPROGARCHIVES_FLARESOLVERR_TIMEOUT` | Milliseconds, 60,000 by default |
+| `PYPROGARCHIVES_WAYBACK_FALLBACK` | `1`: use the archive when the live request fails |
 
-```bash
-export PYPROGARCHIVES_TRANSPORT=requests
+An argument wins over its own variable. A mode in `PYPROGARCHIVES_TRANSPORT` wins over a server address. In `flaresolverr` mode without an address, the server is `http://localhost:8191`.
+
+## The archive
+
+A copy can be old, and not every page has one. In `wayback` mode, a page without a copy raises `RuntimeError`. As a fallback, the error of the live request stays.
+
+## Parse a page that you have
+
+```py
+from pyprogarchives.parse import parse_artist, parse_listing
+
+bands = parse_listing(open("bands-alpha-a.html").read())
+band = parse_artist(open("genesis.html").read(), artist_id=1)
 ```
 
-If you still receive a Cloudflare **JS challenge** ("Just a moment…"), your IP is
-flagged. Options:
+## Long runs
 
-- run from a residential / unblocked network;
-- front the client with a challenge-solving proxy (FlareSolverr, etc.) and point
-  the session at it;
-- fetch the HTML however you like and call the parsers in
-  `pyprogarchives.parse` directly — they take a raw HTML string and need no
-  network:
+The client does not wait between requests. A band page is one request, so add a pause in a loop over many bands.
 
-  ```python
-  from pyprogarchives.parse import parse_artist, parse_listing
-  bands  = parse_listing(open("bands-alpha-a.html").read())
-  detail = parse_artist(open("genesis.html").read(), artist_id=1)
-  ```
-
-## Pagination and politeness
-
-The index is one page per initial. Prefer the lazy iterator and slice it:
-
-```python
-import itertools, pyprogarchives as pa
-head = list(itertools.islice(pa.iter_artists(), 200))
-```
-
-When walking the whole index or fetching many band pages, throttle — a band
-page is one request and the discography can be large:
-
-```python
-import time
-for b in pa.iter_artists():
-    detail = pa.fetch_artist(b.artist_id)
-    ...
-    time.sleep(1)
-```
-
-## Error handling
-
-| Situation | What happens |
-|---|---|
-| Unknown band id | `fetch_artist` raises `ArtistNotFound` |
-| Non-letter passed to `get_artists_by_letter` | `ValueError` |
-| Network / non-2xx / Cloudflare challenge | underlying HTTP error propagates |
-
-## Parsing notes
-
-- The discography average rating is read from the page's rating-widget script,
-  giving the **precise** value (e.g. `2.5569…`), rounded to 2 dp on the model.
-- The biography div contains both a truncated preview and the full text; the
-  parser returns only the full text, with the `"X biography"` heading and the
-  trailing `"read more"` removed.
-- `display_name` flips a single leading-article comma (`"BAND, THE"` →
-  `"THE BAND"`); names without a comma are unchanged.
+---
+[← Prev](api.md) · [Home](index.md) · [Next →](canonical_ids.md)

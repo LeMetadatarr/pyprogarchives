@@ -10,6 +10,7 @@ See ``docs/dataset.md`` for the column dictionary and a full recipe.
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Dict, Iterable, Iterator
 
 from pyprogarchives.artists import fetch_artist, iter_artists
@@ -76,10 +77,13 @@ def build_dataset(
 
 
 def write_jsonl(path: str, rows: Iterable[Dict[str, Any]]) -> int:
-    """Write *rows* to *path* as JSON Lines; return the count written."""
+    """Write *rows* to *path* as JSON Lines; return the count written.
+
+    A failed run leaves an old file at *path* as it was."""
     n = 0
-    with open(path, "w", encoding="utf-8") as fh:
+    with open(f"{path}.part", "w", encoding="utf-8") as fh:
         for row in rows:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
             n += 1
+    os.replace(f"{path}.part", path)
     return n

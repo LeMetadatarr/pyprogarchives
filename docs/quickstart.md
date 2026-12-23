@@ -1,96 +1,42 @@
-# Quickstart — zero to hero
+# Quickstart
+<!-- agent-hint
+covers: browse, search, fetch
+source: pyprogarchives/artists.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: api.md
+-->
 
-From `pip install` to a band's full rated discography.
+All calls on this page send requests to Prog Archives.
 
-## 1. Install
-
-```bash
-pip install pyprogarchives[stealth]
-```
-
-The `stealth` extra pulls in `curl_cffi`, used by default to clear
-progarchives.com's Cloudflare bot check. See [advanced.md](advanced.md) if you
-still hit a challenge.
-
-## 2. The mental model
-
-Prog Archives catalogues **bands** and their **albums**:
-
-```
-Artist (a band) ──▶ Album, Album, Album …   (each with a member rating)
-```
-
-- An **`Artist`** is the lightweight shape from the A–Z index.
-- An **`ArtistDetail`** is the full band page: genre, country, biography, and
-  the rated discography.
-- An **`Album`** is reached through an `ArtistDetail` and carries the
-  progarchives average rating and rating count.
-
-## 3. Browse the index
-
-```python
+```py
+import itertools
 import pyprogarchives as pa
 
 bands = pa.get_artists_by_letter("a")
-print(len(bands), "bands under A")
-for b in bands[:5]:
-    print(b.artist_id, b.display_name, "—", b.genre, "—", b.country)
+for band in itertools.islice(pa.iter_artists(), 20):
+    print(band.display_name)
 ```
 
-Or stream the whole index lazily:
+## Search
 
-```python
-import itertools
-for b in itertools.islice(pa.iter_artists(), 20):
-    print(b.display_name)
-```
+The library has no call to a search of the site. It reads the lists of the first letter of each word of the query, and keeps the names that hold all words.
 
-> Bands with a leading article are listed comma-flipped (`"BAND, THE"`); use
-> `display_name` for the natural `"THE BAND"`.
-
-## 4. Search
-
-No server search exists, so the library searches the by-letter index:
-
-```python
-pa.search_artists("genesis")[0].display_name      # 'GENESIS'
+```py
 pa.search_artists("king crimson", limit=1)
 ```
 
-## 5. Fetch a band page
+## A band page
 
-```python
-genesis = pa.fetch_artist(1)
-print(genesis.name, "—", genesis.genre, "—", genesis.country)
-print(genesis.bio[:160])
-print(len(genesis.albums), "albums")
+```py
+band = pa.fetch_artist(1)
+print(band.name, band.genre, band.country, len(band.albums))
+rated = [a for a in band.albums if a.avg_rating]
+print(max(rated, key=lambda a: a.avg_rating).title)
+print(band.to_dict()["url"])
 ```
 
-Unknown ids raise `ArtistNotFound`.
+The site lists a name with an article as `BAND, THE`. `display_name` gives `THE BAND`.
 
-## 6. The rated discography
-
-```python
-detail = pa.fetch_artist(1)
-for a in sorted(detail.albums, key=lambda x: x.year or 0):
-    print(a.year, f"{a.avg_rating:.2f}" if a.avg_rating else "  -  ",
-          f"({a.num_ratings} ratings)", a.title)
-
-best = max((a for a in detail.albums if a.avg_rating), key=lambda x: x.avg_rating)
-print("Highest rated:", best.title, best.avg_rating)
-```
-
-## 7. Serialise + canonical ids
-
-```python
-import json
-print(json.dumps(detail.albums[0].to_dict(), indent=2))
-print(detail.to_external_ids_dict())
-```
-
-## Next steps
-
-- [api.md](api.md) — the complete reference
-- [metadatarr.md](metadatarr.md) — canonical ids and the resolver provider
-- [dataset.md](dataset.md) — build a Hugging Face dataset
-- [advanced.md](advanced.md) — Cloudflare, transport, errors
+---
+[← Prev](index.md) · [Home](index.md) · [Next →](api.md)
