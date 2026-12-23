@@ -30,7 +30,7 @@ pa.get_artists_by_letter("a", transport=transport)
 | `PYPROGARCHIVES_FLARESOLVERR_TIMEOUT` | Milliseconds, 60,000 by default |
 | `PYPROGARCHIVES_WAYBACK_FALLBACK` | `1`: use the archive when the live request fails |
 
-An argument wins over a variable. In `flaresolverr` mode without an address, the server is `http://localhost:8191`.
+An argument wins over its own variable. A mode in `PYPROGARCHIVES_TRANSPORT` wins over a server address. In `flaresolverr` mode without an address, the server is `http://localhost:8191`.
 
 ## The archive
 

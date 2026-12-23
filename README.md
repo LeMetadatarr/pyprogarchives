@@ -7,7 +7,7 @@ verify: python ../.github/scripts/check_examples.py
 see: docs/index.md
 -->
 
-pyprogarchives reads [Prog Archives](https://www.progarchives.com), a catalogue of progressive rock bands. It gives the band list from A to Z, a search by name, and the page of a band with its biography and rated albums.
+pyprogarchives reads [Prog Archives](https://www.progarchives.com), a catalogue of progressive rock bands. It gives the band list from A to Z and for `0` (digits and symbols), a search by name, and the page of a band with its biography and rated albums.
 
 ## Install
 

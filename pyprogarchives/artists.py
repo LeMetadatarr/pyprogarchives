@@ -137,7 +137,7 @@ class ProgArchives:
         transport:            ``"requests"`` / ``"curl_cffi"`` / ``"wayback"`` /
                               ``"flaresolverr"``, or a ready :class:`Transport`.
         flaresolverr_url:     FlareSolverr base URL (e.g.
-                              ``"http://192.168.1.116:8191"``); setting it
+                              ``"http://localhost:8191"``); setting it
                               selects the ``flaresolverr`` transport.
         flaresolverr_timeout_ms: per-request solve budget.
         wayback:              force the Internet Archive (same as
@@ -149,7 +149,7 @@ class ProgArchives:
         import pyprogarchives as pa
 
         # Solve Cloudflare live via a FlareSolverr box:
-        pa_client = pa.ProgArchives(flaresolverr_url="http://192.168.1.116:8191")
+        pa_client = pa.ProgArchives(flaresolverr_url="http://localhost:8191")
         genesis = pa_client.fetch_artist(1)
 
         # Or force the Wayback Machine explicitly:
