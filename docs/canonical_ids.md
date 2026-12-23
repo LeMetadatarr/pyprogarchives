@@ -1,48 +1,30 @@
-# Canonical identifiers (for dedup and cross-referencing)
+# Ids
+<!-- agent-hint
+covers: site_id and external ids
+source: pyprogarchives/types.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: api.md
+-->
 
-This client's job is to expose progarchives' **stable identifiers** so a
-downstream resolver can de-duplicate and cross-reference. The resolver
-itself, the metadatarr `MetadataProvider`, lives in the
-**[metadatarr](../../metadatarr)** repo, not here. This package is a pure
-scraper. metadatarr consumes it.
+The site gives each band and album a number.
 
-## What this client exposes
-
-progarchives assigns a stable integer id to every band and album. Each model
-surfaces them two ways:
-
-| Entity | `site_id` | Canonical web URL | `to_external_ids_dict()` keys |
-|---|---|---|---|
-| Artist (band) | band id | `/artist.asp?id=<id>` | `progarchives_artist`, `progarchives_url` |
-| Album | album id | `/album.asp?id=<id>` | `progarchives_album`, `progarchives_url` |
+| Model | `site_id` | Keys of `to_external_ids_dict()` |
+| :--- | :--- | :--- |
+| `Artist`, `ArtistDetail` | band number | `progarchives_artist`, `progarchives_url` |
+| `Album` | album number | `progarchives_album`, `progarchives_url` |
 
 ```python
-import pyprogarchives as pa
+from pyprogarchives import Album
 
-g = pa.search_artists("genesis")[0]
-g.site_id                    # '1'
-g.to_external_ids_dict()
-# {'progarchives_artist': '1', 'progarchives_url': 'https://www.progarchives.com/artist.asp?id=1'}
+print(Album(album_id=12, title="Made up").to_external_ids_dict())
 ```
 
-`to_external_ids_dict()` returns exactly the shape metadatarr stores under
-`ExternalIds.extra` (a free-form string-to-string namespace). Two records
-that share `progarchives_artist` are the same band. That is your **dedup /
-join key**.
+```text
+{'progarchives_album': '12', 'progarchives_url': 'https://www.progarchives.com/album.asp?id=12'}
+```
 
-## How metadatarr consumes this
-
-metadatarr ships a provider (`metadatarr/resolve/providers/progarchives.py`)
-that imports this library, resolves a band for `PlaybackType.AUDIO` and
-`"rock"`/`"progressive rock"` signals, and emits the external ids above plus
-an `EntityRole.ARTIST` (group) entity. From that entity metadatarr derives a
-deterministic canonical entity id (`allocate_entity_id`), so the same band
-collapses to one entity across providers.
-
-You do not import or configure anything here for that to work. Installing
-both `pyprogarchives` and `metadatarr` is enough. metadatarr auto-discovers
-the provider and self-disables it if this library is not installed. See the
-metadatarr repo for resolver usage.
+Two records with the same `progarchives_artist` are the same band.
 
 ---
-[← Advanced usage](advanced.md) · [Home](../README.md) · [Dataset →](dataset.md)
+[← Prev](advanced.md) · [Home](index.md) · [Next →](dataset.md)
