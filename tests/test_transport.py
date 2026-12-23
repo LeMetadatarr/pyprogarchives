@@ -73,6 +73,6 @@ def test_client_kwargs(monkeypatch):
     _clear_env(monkeypatch)
     import pyprogarchives as pa
     assert pa.ProgArchives(wayback=True).transport._resolved_mode() == "wayback"
-    c = pa.ProgArchives(flaresolverr_url="http://192.168.1.116:8191")
+    c = pa.ProgArchives(flaresolverr_url="http://localhost:8191")
     assert c.transport._resolved_mode() == "flaresolverr"
-    assert c.transport._fs_url() == "http://192.168.1.116:8191"
+    assert c.transport._fs_url() == "http://localhost:8191"

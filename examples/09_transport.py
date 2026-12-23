@@ -14,7 +14,7 @@ import pyprogarchives as pa
 def main() -> None:
     # 1. Solve Cloudflare live via a FlareSolverr instance (best — fresh data).
     #    Setting flaresolverr_url alone selects the flaresolverr transport.
-    live = pa.ProgArchives(flaresolverr_url="http://192.168.1.116:8191")
+    live = pa.ProgArchives(flaresolverr_url="http://localhost:8191")
     print("transport:", live.transport._resolved_mode())
     # detail = live.fetch_artist(1)   # uncomment with a reachable FlareSolverr
 
@@ -27,7 +27,7 @@ def main() -> None:
     print(f"  highest rated: {best.title} ({best.year}) — {best.avg_rating}")
 
     # 3. Try live first, fall back to the archive on failure.
-    resilient = pa.ProgArchives(flaresolverr_url="http://192.168.1.116:8191",
+    resilient = pa.ProgArchives(flaresolverr_url="http://localhost:8191",
                                 wayback_fallback=True)
     print("transport:", resilient.transport._resolved_mode(), "(+ wayback fallback)")
 

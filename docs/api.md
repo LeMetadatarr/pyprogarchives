@@ -38,7 +38,7 @@ All have `site_id`, `url`, `to_dict()` and `to_external_ids_dict()`. `Artist` an
 | `get_artists_by_letter` with another letter | `ValueError` |
 | The site answers that the page is not found | `ArtistNotFound` |
 | The reply is not the page that was asked | `UnexpectedPageError` |
-| A Cloudflare check page | `RuntimeError` |
+| A Cloudflare check page with a success status. With status 403 or 503, the HTTP error comes first | `RuntimeError` |
 | An HTTP error status, or no connection | the error of the HTTP library |
 
 ---
