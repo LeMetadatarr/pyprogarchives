@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a3](https://github.com/LeMetadatarr/pyprogarchives/tree/0.0.3a3) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyprogarchives/compare/0.0.3a2...0.0.3a3)
+
+**Merged pull requests:**
+
+- docs: notes from the review [\#17](https://github.com/LeMetadatarr/pyprogarchives/pull/17) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a2](https://github.com/LeMetadatarr/pyprogarchives/tree/0.0.3a2) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyprogarchives/compare/0.0.3a1...0.0.3a2)
